@@ -12,6 +12,7 @@ import java.util.TreeSet;
 
 import com.task4.config.AppConstants;
 import com.task4.storage.CorruptDataException;
+import com.task4.storage.IndexStore;
 import com.task4.storage.ManifestStore;
 import com.task4.storage.TokenStore;
 
@@ -21,13 +22,17 @@ public class Indexer {
     private final TokenStore tokenStore;
     private final ManifestStore manifestStore;
     private final FileHasher hasher;
+    private final InvertedIndex index;
+    private final IndexStore indexStore;
 
     public Indexer(DocumentProcessor processor, TokenStore tokenStore,
-            ManifestStore manifestStore, FileHasher hasher) {
+            ManifestStore manifestStore, FileHasher hasher, InvertedIndex index, IndexStore indexStore) {
         this.processor = processor;
         this.tokenStore = tokenStore;
         this.manifestStore = manifestStore;
         this.hasher = hasher;
+        this.index = index;
+        this.indexStore = indexStore;
     }
 
     public IndexReport index() throws IOException {
@@ -67,8 +72,17 @@ public class Indexer {
                     continue;
                 }
 
-                tokenStore.save(name, processor.process(path));
-                manifest.put(name, current); // manifest updated AFTER tokens are saved
+                // V1
+                // tokenStore.save(name, processor.process(path));
+                // manifest.put(name, current); // manifest updated AFTER tokens are saved
+
+                // V2
+                List<String> tokens = processor.process(path);
+                tokenStore.save(name, tokens);
+                index.removeDocument(name);
+                index.addDocument(name, tokens);
+                manifest.put(name, current);
+
                 if (old == null) {
                     added++;
                 } else {
@@ -87,12 +101,16 @@ public class Indexer {
         for (String name : gone) {
             try {
                 tokenStore.delete(name);
+                index.removeDocument(name); // V2
                 manifest.remove(name);
                 deleted++;
             } catch (IOException e) {
                 System.err.println("Could not remove " + name + ": " + e.getMessage());
                 failed++;
             }
+        }
+        if (added + updated + deleted > 0) { // V2
+            indexStore.save(index);
         }
 
         if (added + updated + touched + deleted > 0) {

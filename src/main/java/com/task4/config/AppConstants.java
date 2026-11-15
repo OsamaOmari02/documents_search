@@ -12,7 +12,8 @@ public class AppConstants {
             "not", "no", "so", "than", "very", "can", "will", "just",
             "have", "has", "had", "do", "does", "did", "over", "up", "out", "into",
             "about", "because", "every", "all", "any", "some", "such", "also", "dont");
-    public static final String DOCUMENTS_DIR = "documents";
-    public static final String DATA_DIR = "data";
+
+    public static final String DOCUMENTS_DIR = System.getProperty("docs.dir", "documents");
+    public static final String DATA_DIR = System.getProperty("data.dir", "data");
 
 }

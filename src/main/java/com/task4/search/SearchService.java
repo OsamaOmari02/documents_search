@@ -13,7 +13,7 @@ import java.util.Set;
 import com.task4.storage.TokenStore;
 import com.task4.text.Tokenizer;
 
-public class SearchService {
+public class SearchService implements Searcher {
 
     private final Tokenizer tokenizer;
     private final TokenStore tokenStore;
@@ -28,6 +28,7 @@ public class SearchService {
             .thenComparing(Comparator.comparingInt(SearchResult::matchedWords).reversed())
             .thenComparing(SearchResult::document);
 
+    @Override
     public List<SearchResult> search(String query) throws IOException {
         Set<String> queryWords = new LinkedHashSet<>(tokenizer.tokenize(query));
         if (queryWords.isEmpty()) {
@@ -48,6 +49,7 @@ public class SearchService {
 
     }
 
+    @Override
     public Optional<SearchResult> searchInDocument(String document, String query) throws IOException {
         Set<String> queryWords = new LinkedHashSet<>(tokenizer.tokenize(query));
         if (queryWords.isEmpty()) {
@@ -56,6 +58,7 @@ public class SearchService {
         return evaluate(document, queryWords);
     }
 
+    @Override
     public List<SearchResult> searchPhrase(String phrase) throws IOException {
         List<String> words = tokenizer.tokenize(phrase);
         if (words.isEmpty()) {
@@ -74,6 +77,7 @@ public class SearchService {
         return results;
     }
 
+    @Override
     public Optional<SearchResult> searchPhraseInDocument(String document, String phrase) throws IOException {
         List<String> words = tokenizer.tokenize(phrase);
         if (words.isEmpty()) {

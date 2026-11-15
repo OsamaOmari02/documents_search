@@ -14,6 +14,8 @@ import com.task4.indexing.Indexer;
 import com.task4.search.DocumentStats;
 import com.task4.search.SearchResult;
 import com.task4.search.SearchService;
+import com.task4.search.SearchServiceV2;
+import com.task4.search.Searcher;
 import com.task4.search.StatsService;
 import com.task4.storage.TokenStore;
 
@@ -21,15 +23,15 @@ public class Cli {
 
     private final Indexer indexer;
     private final CommandParser commandParser;
-    private final SearchService searchService;
+    private final Searcher searcher;
     private final StatsService statsService;
     private final TokenStore tokenStore;
 
-    public Cli(Indexer indexer, CommandParser parser, SearchService searchService,
+    public Cli(Indexer indexer, CommandParser parser, Searcher searcher,
             StatsService statsService, TokenStore tokenStore) {
         this.indexer = indexer;
         this.commandParser = parser;
-        this.searchService = searchService;
+        this.searcher = searcher;
         this.statsService = statsService;
         this.tokenStore = tokenStore;
     }
@@ -62,7 +64,11 @@ public class Cli {
         try {
             switch (command) {
                 case Command.Index _ -> handleIndex();
-                case Command.Search s -> handleSearch(s);
+                case Command.Search s -> {
+                    long start = System.nanoTime();
+                    handleSearch(s);
+                    System.out.println("(" + (System.nanoTime() - start) / 1000 + " us)");
+                }
                 case Command.Stats s -> handleStats(s);
                 case Command.ListDocuments _ -> handleList();
                 case Command.Help _ -> printHelp();
@@ -93,8 +99,8 @@ public class Cli {
     private void handleSearch(Command.Search s) throws IOException {
         if (s.document() == null) {
             List<SearchResult> results = s.phrase()
-                    ? searchService.searchPhrase(s.text())
-                    : searchService.search(s.text());
+                    ? searcher.searchPhrase(s.text())
+                    : searcher.search(s.text());
             if (results.isEmpty()) {
                 System.out.println("No documents found.");
                 return;
@@ -105,8 +111,8 @@ public class Cli {
 
         try {
             Optional<SearchResult> result = s.phrase()
-                    ? searchService.searchPhraseInDocument(s.document(), s.text())
-                    : searchService.searchInDocument(s.document(), s.text());
+                    ? searcher.searchPhraseInDocument(s.document(), s.text())
+                    : searcher.searchInDocument(s.document(), s.text());
             result.ifPresentOrElse(
                     this::printResult,
                     () -> System.out.println("No match in " + s.document()));
